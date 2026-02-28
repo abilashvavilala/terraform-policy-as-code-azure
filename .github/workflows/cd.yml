@@ -1,0 +1,37 @@
+name: cd
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "examples"
+  workflow_dispatch:
+
+jobs:
+  cd:
+    env:
+      TF_IN_AUTOMATION: true
+      TF_INPUT: false
+      TF_CLI_ARGS_init: "-backend-config=storage_account_name=${{ secrets.STORAGE_NAME }} -backend-config=resource_group_name=cgc-cd -backend-config=container_name=tfstate -backend-config=key=policy.tfstate"
+      TF_CLI_ARGS_apply: "-auto-approve -parallelism=30"
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ~1.10.0
+
+      - name: Terraform Init
+        id: init
+        run: terraform init -no-color
+        working-directory: examples
+
+      - name: Terraform Apply
+        id: apply
+        if: ${{ success() }}
+        run: terraform apply
+        working-directory: examples

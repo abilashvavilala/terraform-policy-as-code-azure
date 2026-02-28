@@ -1,0 +1,48 @@
+name: cd-machine-config
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples-machine-config"
+  workflow_dispatch:
+
+jobs:
+  cd-machine-config:
+    env:
+      TF_IN_AUTOMATION: true
+      TF_INPUT: false
+      TF_CLI_ARGS_apply: "-auto-approve -parallelism=30"
+      TF_CLI_ARGS_destroy: "-auto-approve -parallelism=30"
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ~1.10.0
+
+      - name: Terraform Init
+        id: init
+        run: terraform init -no-color
+        working-directory: examples-machine-config
+
+      - name: Terraform Build Machine Configs
+        id: build
+        if: ${{ success() }}
+        run: terraform apply -target null_resource.build_machine_config_packages -parallelism=1
+        working-directory: examples-machine-config
+
+      - name: Terraform Apply
+        id: apply
+        if: ${{ success() }}
+        run: terraform apply
+        working-directory: examples-machine-config
+
+      - name: Terraform Destroy
+        id: destroy
+        if: ${{ success() }}
+        run: terraform destroy
+        working-directory: examples-machine-config
